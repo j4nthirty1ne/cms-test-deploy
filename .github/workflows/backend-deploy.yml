@@ -1,0 +1,33 @@
+name: Backend CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+  pull_request:
+    branches:
+      - main
+      - staging
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: |
+          cd backend
+          npm ci
+      - name: Build (if needed)
+        run: echo "No build step for backend"
+      - name: Deploy to Render (example)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'
+        run: |
+          echo "Trigger Render deploy via API or CLI here"
+          # You can use curl to call Render's deploy hook or use another provider's API
+          # Example: curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK_URL }}

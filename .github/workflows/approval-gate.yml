@@ -1,0 +1,26 @@
+name: Production Approval Gate
+
+on:
+  workflow_run:
+    workflows: ["Frontend CI/CD", "Backend CI/CD"]
+    types:
+      - completed
+
+jobs:
+  approval:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Wait for approval before production deploy
+        uses: trstringer/manual-approval@v1
+        with:
+          secret: ${{ secrets.GITHUB_TOKEN }}
+          approvers: user1,user2
+          minimum-approvals: 1
+      - name: Production deploy (after approval)
+        run: echo "Deploying to production..."
+        # Add your production deploy steps here

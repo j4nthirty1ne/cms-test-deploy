@@ -1,0 +1,95 @@
+name: Release → Staging → Approval → Production
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies (frontend)
+        run: |
+          cd frontend/my-app
+          npm ci
+      - name: Build frontend
+        run: |
+          cd frontend/my-app
+          npm run build
+      - name: Deploy frontend to Vercel (staging)
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_STAGING }}
+          working-directory: frontend/my-app
+          prod: false
+      - name: Install dependencies (backend)
+        run: |
+          cd backend
+          npm ci
+      - name: Deploy backend to Render (staging)
+        run: |
+          echo "Trigger Render staging deploy via API or CLI here"
+          # Example: curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK_URL_STAGING }}
+
+  test-staging:
+    name: Test Staging
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run integration tests (replace with your test suite)
+        run: echo "Run tests against staging deployment here"
+
+  approval:
+    name: Manual Approval for Production
+    needs: test-staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for approval
+        uses: trstringer/manual-approval@v1
+        with:
+          secret: ${{ secrets.GITHUB_TOKEN }}
+          approvers: user1,user2
+          minimum-approvals: 1
+
+  deploy-production:
+    name: Deploy to Production
+    needs: approval
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies (frontend)
+        run: |
+          cd frontend/my-app
+          npm ci
+      - name: Build frontend
+        run: |
+          cd frontend/my-app
+          npm run build
+      - name: Deploy frontend to Vercel (production)
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_PROD }}
+          working-directory: frontend/my-app
+          prod: true
+      - name: Install dependencies (backend)
+        run: |
+          cd backend
+          npm ci
+      - name: Deploy backend to Render (production)
+        run: |
+          echo "Trigger Render production deploy via API or CLI here"
+          # Example: curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK_URL_PROD }}
